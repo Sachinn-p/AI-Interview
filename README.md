@@ -75,7 +75,7 @@ where every mock session becomes a dialogue between human potential and artifici
 
 1. **Clone this repo:**
    ```bash
-   git clone https://github.com/rahulprajapati08/AI-InterviewSim.git
+   git clone https://github.com/Sachinn-p/AI-Interview.git
    cd AI-InterviewSim
 2. Create .env file:
     ```bash
