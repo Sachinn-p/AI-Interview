@@ -12,6 +12,7 @@ import axios from "axios";
 import logoImage from '../assets/logo.png';
 import HomeTab from "../components/HomeTab";
 import PerformanceTab from "./PerformanceTab";
+import ResumeAnalyzer from "../components/ResumeAnalyzer";
 
 const Dashboard = () => {
   const [interviews, setInterviews] = useState<any[]>([]);
@@ -102,6 +103,16 @@ const Dashboard = () => {
                 textAlign="left"
               >
                 Performance
+              </Tab>
+
+              <Tab
+                _selected={{ bg: "teal.400", color: "white" }}
+                _hover={{ bg: "teal.500" }}
+                py={2}
+                borderRadius="md"
+                textAlign="left"
+              >
+                AI Resume Analyzer
               </Tab>
 
               {/* Settings Dropdown */}
@@ -200,6 +211,11 @@ const Dashboard = () => {
             {/* Performance */}
             <TabPanel>
               <PerformanceTab interviewData={interviews} />
+            </TabPanel>
+
+            {/* AI Resume Analyzer */}
+            <TabPanel>
+              <ResumeAnalyzer />
             </TabPanel>
           </TabPanels>
         </Tabs>

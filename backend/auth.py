@@ -12,7 +12,6 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 1440  # 1 day
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-fake_db = {}  # In-memory user store (replace with real DB later)
 
 def hash_password(password: str):
     return pwd_context.hash(password)

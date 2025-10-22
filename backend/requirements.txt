@@ -18,6 +18,9 @@ python-multipart>=0.0.18
 openai-whisper
 scipy
 gtts
+pyttsx3
+pygame
+playsound
 pydub
 uvicorn[standard]
 pydantic[email]
@@ -30,3 +33,5 @@ torchvision==0.17.0
 timm==0.9.16
 transformers==4.36.0
 tokenizers==0.15.2
+faiss-cpu
+python-dotenv

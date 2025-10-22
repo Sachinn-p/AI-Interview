@@ -1,10 +1,13 @@
 from langchain_ollama import OllamaLLM
 from langchain_core.prompts import PromptTemplate
 import json
+import re
+import logging
 from llm_groq_config import llm , code_llm
-# You can tune these as needed
-#llm = OllamaLLM(model='mistral', temperature=0.7)
-#code_llm = OllamaLLM(model='codellama')
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 def generate_hr_feedback(history):
     transcript = "\n".join(
@@ -44,10 +47,22 @@ Respond **only** with a well-formatted JSON object like this:
     chain = prompt | llm
     raw_output = chain.invoke({"transcript": transcript}).content
 
+    # Log for debugging
+    logger.info(f"HR Feedback - Raw output (first 300 chars): {raw_output[:300]}")
+
     # Try parsing the response into JSON
     try:
-        feedback = json.loads(raw_output)
+        # Try to extract JSON from response
+        json_match = re.search(r'\{.*\}', raw_output, re.DOTALL)
+        if json_match:
+            feedback = json.loads(json_match.group(0))
+            logger.info("✅ Successfully parsed HR feedback JSON")
+        else:
+            logger.error("❌ No JSON object found in LLM response")
+            raise ValueError("No JSON found in LLM response")
     except Exception as e:
+        logger.error(f"❌ HR Feedback parsing error: {e}")
+        logger.error(f"Full raw output: {raw_output[:500]}")
         feedback = {
             "relevance": 0,
             "clarity": 0,
@@ -55,7 +70,7 @@ Respond **only** with a well-formatted JSON object like this:
             "examples": 0,
             "communication": 0,
             "overall": 0,
-            "summary": "Feedback generation failed. Please retry or check LLM response."
+            "summary": f"Feedback generation failed: {str(e)}"
         }
 
     return feedback
@@ -109,14 +124,27 @@ Respond only with a JSON object like:
         "code": code
     }).content
 
+    # Log for debugging
+    logger.info(f"Coding Feedback - Raw output (first 300 chars): {raw_output[:300]}")
+
     try:
-        return json.loads(raw_output)
-    except Exception:
+        # Try to extract JSON
+        json_match = re.search(r'\{.*\}', raw_output, re.DOTALL)
+        if json_match:
+            result = json.loads(json_match.group(0))
+            logger.info("✅ Successfully parsed coding feedback JSON")
+            return result
+        else:
+            logger.error("❌ No JSON object found in coding feedback response")
+            raise ValueError("No JSON found in response")
+    except Exception as e:
+        logger.error(f"❌ Coding feedback parsing error: {e}")
+        logger.error(f"Full raw output: {raw_output[:500]}")
         return {
             "correctness": 0,
             "clarity": 0,
             "edge_cases": 0,
             "efficiency": 0,
             "overall": 0,
-            "summary": "Feedback generation failed. Please retry or check the submitted code."
+            "summary": f"Feedback generation failed: {str(e)}"
         }

@@ -8,7 +8,7 @@ from models.user_model import UserSchema
 from database import users_collection , interviews_collection
 from datetime import datetime
 from pydantic import BaseModel
-from auth import hash_password, verify_password, create_access_token, fake_db , SECRET_KEY, ALGORITHM , get_current_user
+from auth import hash_password, verify_password, create_access_token , SECRET_KEY, ALGORITHM , get_current_user
 from pymongo.errors import DuplicateKeyError
 from fastapi.middleware.cors import CORSMiddleware
 from interview_session import InterviewSession
@@ -174,6 +174,64 @@ async def parse_resume_endpoint(resume: UploadFile = File(...), user: str = Depe
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
+
+@app.post("/api/analyze-resume")
+async def analyze_resume_endpoint(resume: UploadFile = File(...), user: str = Depends(get_current_user)):
+    """Analyze resume using AI and provide comprehensive feedback"""
+    import tempfile
+    from resume_parser import parse_resume_with_llm
+    from resume_analyzer import analyze_resume
+    
+    try:
+        # Save resume to temp file
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            contents = await resume.read()
+            tmp.write(contents)
+            tmp_path = tmp.name
+        
+        # Parse the resume
+        print(f"📄 Parsing resume for analysis...")
+        parsed_data = parse_resume_with_llm(tmp_path)
+        
+        if "error" in parsed_data:
+            raise HTTPException(status_code=400, detail=parsed_data.get('error', 'Resume parsing failed'))
+        
+        # Get user profile
+        user_doc = users_collection.find_one({"email": user})
+        user_profile = {
+            "role": user_doc.get("role", "") if user_doc else "",
+            "yoe": user_doc.get("yoe", "") if user_doc else "",
+            "skills": user_doc.get("skills", []) if user_doc else []
+        }
+        
+        # Create resume text
+        resume_text = f"""
+        Name: {parsed_data.get('name', '')}
+        Email: {parsed_data.get('email', '')}
+        Phone: {parsed_data.get('phone', '')}
+        Education: {json.dumps(parsed_data.get('education', []), indent=2)}
+        Experience: {json.dumps(parsed_data.get('experience', []), indent=2)}
+        Skills: {', '.join(parsed_data.get('skills', []))}
+        Projects: {json.dumps(parsed_data.get('projects', []), indent=2)}
+        """
+        
+        # Analyze with AI
+        print(f"🤖 Analyzing resume with Llama-4...")
+        analysis = analyze_resume(resume_text, user_profile)
+        
+        # Cleanup
+        os.remove(tmp_path)
+        
+        print(f"✅ Resume analysis complete. Score: {analysis.get('overall_score', 0)}")
+        return {"success": True, "analysis": analysis, "parsed_data": parsed_data}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"❌ Exception in analyze_resume_endpoint: {e}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # Global interview session (you can make this per-user later)
